@@ -46,5 +46,4 @@ EXPOSE 25 143 993
 
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
 
-USER docker
 CMD ["tail", "-fn", "0", "/var/log/mail.log"]
