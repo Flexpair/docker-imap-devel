@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import imaplib
+import json
 import os
 import re
 import shutil
@@ -141,6 +142,25 @@ class DockerImageSmokeTest(unittest.TestCase):
             self._exec("grep", "-Fq", account, "/etc/postfix/vmailbox")
 
         self._exec("grep", "-Fq", f"/.+@.+/ debug@{MAILNAME}", "/etc/postfix/virtual_regexp")
+
+    def test_healthcheck_passes_once_services_listen(self) -> None:
+        healthcheck = json.loads(
+            docker("inspect", "--format", "{{json .Config.Healthcheck}}", CONTAINER).stdout
+        )
+        self.assertIsNotNone(healthcheck, "Image does not define a HEALTHCHECK")
+        kind, *command = healthcheck["Test"]
+        self.assertIn(kind, ("CMD", "CMD-SHELL"))
+        if kind == "CMD-SHELL":
+            command = ["sh", "-c", *command]
+
+        last_output = ""
+        for _ in range(30):
+            result = docker("exec", CONTAINER, *command, check=False)
+            last_output = result.stdout
+            if result.returncode == 0:
+                return
+            time.sleep(1)
+        self.fail(f"Healthcheck did not pass: {last_output}")
 
     def test_debug_account_accepts_imap_login(self) -> None:
         context = ssl._create_unverified_context()

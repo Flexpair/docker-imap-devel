@@ -42,5 +42,9 @@ RUN chmod a+rx /usr/local/bin/entrypoint
 VOLUME ["/var/mail"]
 EXPOSE 25 143 993
 
+# Check listening sockets instead of connecting, so probes don't add entries to the mail log
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD ["sh", "-c", "for port in 25 143 993; do ss -ltn sport = :$port | grep -q LISTEN || exit 1; done"]
+
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
 CMD ["tail", "-fn", "0", "/var/log/mail.log"]
