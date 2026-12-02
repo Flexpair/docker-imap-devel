@@ -135,6 +135,7 @@ class DockerImageSmokeTest(unittest.TestCase):
     def test_container_is_running_with_configured_accounts(self) -> None:
         state = docker("inspect", "--format", "{{.State.Status}}", CONTAINER).stdout.strip()
         self.assertEqual(state, "running")
+        self.assertNotEqual(self._exec("id", "-u").stdout.strip(), "0")
 
         for account in (f"debug@{MAILNAME}", TEST_ADDRESS):
             self._exec("grep", "-Fq", account, "/etc/dovecot/userdb")
