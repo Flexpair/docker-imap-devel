@@ -30,10 +30,15 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
   build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    concurrency:
+      group: ${{ github.workflow }}-build-${{ github.ref }}
+      # Cancel superseded PR builds; queue push runs so image publishes are never interrupted.
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
