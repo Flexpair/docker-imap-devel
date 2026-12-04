@@ -17,9 +17,11 @@ RUN set -x; \
         dovecot-core \
         dovecot-imapd \
         dovecot-lmtpd \
+        gosu \
         iproute2 \
         postfix \
         rsyslog \
+        sudo \
     && apt-get clean -y && apt-get autoclean -y && apt-get autoremove -y \
     && rm -rf /var/cache/apt/archives/* /var/cache/apt/*.bin /var/lib/apt/lists/* \
     && rm -rf /usr/share/man/* && rm -rf /usr/share/doc/* \
@@ -29,6 +31,7 @@ RUN set -x; \
     && chown -R "${MAIL_FS_USER}:" "$MAIL_FS_HOME" \
     && usermod -aG "$MAIL_FS_USER" postfix \
     && usermod -aG "$MAIL_FS_USER" dovecot \
+    && usermod -aG adm "$MAIL_FS_USER" \
     && echo "Installed: OK"
 
 COPY postfix /etc/postfix
@@ -47,4 +50,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
     CMD ["sh", "-c", "for port in 25 143 993; do ss -ltn sport = :$port | grep -q LISTEN || exit 1; done"]
 
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
+
 CMD ["tail", "-fn", "0", "/var/log/mail.log"]
