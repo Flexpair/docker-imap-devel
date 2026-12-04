@@ -40,18 +40,11 @@ COPY dovecot/auth-passwdfile.inc /etc/dovecot/conf.d/
 COPY dovecot/??-*.conf /etc/dovecot/conf.d/
 
 COPY entrypoint /usr/local/bin/
-RUN chmod a+rx /usr/local/bin/entrypoint \
-    && printf '%s\n' \
-        'Defaults:docker env_keep += "MAILNAME MAIL_ADDRESS MAIL_PASS MAIL_FS_USER MAIL_FS_HOME"' \
-        'docker ALL=(root) NOPASSWD: /usr/local/bin/entrypoint' \
-        > /etc/sudoers.d/mail-entrypoint \
-    && chmod 0440 /etc/sudoers.d/mail-entrypoint \
-    && visudo -cf /etc/sudoers.d/mail-entrypoint
+RUN chmod a+rx /usr/local/bin/entrypoint
 
 VOLUME ["/var/mail"]
 EXPOSE 25 143 993
 
-ENTRYPOINT ["sudo", "-n", "/usr/local/bin/entrypoint"]
+ENTRYPOINT ["/usr/local/bin/entrypoint"]
 
-USER docker
 CMD ["tail", "-fn", "0", "/var/log/mail.log"]
