@@ -212,6 +212,21 @@ class DockerImageSmokeTest(unittest.TestCase):
     def test_container_is_running_with_configured_accounts(self) -> None:
         state = docker("inspect", "--format", "{{.State.Status}}", CONTAINER).stdout.strip()
         self.assertEqual(state, "running")
+        expected_uid = self._exec("id", "-u", "docker").stdout.strip()
+        self.assertNotEqual(expected_uid, "0")
+        for _ in range(30):
+            result = docker(
+                "exec", CONTAINER, "sh", "-c",
+                'for pid in $(cat /proc/1/task/1/children); do '
+                '[ "$(cat /proc/$pid/comm 2>/dev/null)" = tail ] && '
+                'stat -c %u /proc/$pid && exit 0; done; exit 1',
+                check=False,
+            )
+            if result.returncode == 0:
+                break
+            time.sleep(1)
+        self.assertEqual(result.returncode, 0, "Default command did not start")
+        self.assertEqual(result.stdout.strip(), expected_uid)
 
         for account in (f"debug@{MAILNAME}", TEST_ADDRESS):
             self._exec("grep", "-Fq", account, "/etc/dovecot/userdb")

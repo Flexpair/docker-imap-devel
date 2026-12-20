@@ -106,6 +106,11 @@ _account_add() {
 
 trap "_stop" SIGINT SIGTERM SIGHUP
 
+if ! id "$MAIL_FS_USER" >/dev/null 2>&1 || [ "$(id -u "$MAIL_FS_USER")" -eq 0 ]; then
+    echo "MAIL_FS_USER must be a non-root user" >&2
+    exit 1
+fi
+
 _log "Docker entrypoint start"
 
 # Configuring Postfix
@@ -180,4 +185,4 @@ _log "Docker entrypoint configured"
 rm -rf /var/run/dovecot/master.pid
 /usr/sbin/dovecot -c /etc/dovecot/dovecot.conf
 
-"$@" & wait "$!"
+gosu "$MAIL_FS_USER" "$@" & wait "$!"
