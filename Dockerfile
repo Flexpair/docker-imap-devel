@@ -42,6 +42,10 @@ RUN chmod a+rx /usr/local/bin/entrypoint
 VOLUME ["/var/mail"]
 EXPOSE 25 143 993
 
+# Check listening sockets instead of connecting, so probes don't add entries to the mail log
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD ["sh", "-c", "for port in 25 143 993; do ss -ltn sport = :$port | grep -q LISTEN || exit 1; done"]
+
 # Postfix refuses to start as a non-root user and the entrypoint rewrites
 # root-owned configuration on startup, so the image deliberately runs as root.
 # Postfix, Dovecot and rsyslog drop privileges themselves once started.
